@@ -1,26 +1,125 @@
 @import "tailwindcss";
 
+/* Dark mode applies when <html data-theme="dark"> */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Light theme (default) ---------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #eef0f7;
+  --border: #e2e5f0;
+  --fg: #14162b;
+  --muted: #5b607a;
+
+  --primary: #4f46e5;
+  --primary-fg: #ffffff;
+
+  --success: #15803d;
+  --danger: #dc2626;
+
+  /* One colour per study tool (strong = text/icons, soft = backgrounds) */
+  --teacher: #4338ca;
+  --teacher-soft: #eceefe;
+  --doubt: #c2410c;
+  --doubt-soft: #fff1e6;
+  --notes: #15803d;
+  --notes-soft: #e8f8ee;
+  --quiz: #7e22ce;
+  --quiz-soft: #f4e9ff;
+  --cards: #be185d;
+  --cards-soft: #fde8f1;
+  --planner: #0f766e;
+  --planner-soft: #e0f7f4;
 }
 
+/* ---------- Dark theme ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0e1020;
+  --surface: #171a2e;
+  --surface-2: #1f2340;
+  --border: #292e4d;
+  --fg: #eef0ff;
+  --muted: #9aa0c0;
+
+  --primary: #8b8cff;
+  --primary-fg: #0e1020;
+
+  --success: #4ade80;
+  --danger: #f87171;
+
+  --teacher: #a5b4fc;
+  --teacher-soft: #232650;
+  --doubt: #fdba74;
+  --doubt-soft: #3a2415;
+  --notes: #86efac;
+  --notes-soft: #16301f;
+  --quiz: #d8b4fe;
+  --quiz-soft: #2d1d44;
+  --cards: #f9a8d4;
+  --cards-soft: #3a1b2b;
+  --planner: #5eead4;
+  --planner-soft: #123331;
+}
+
+/* Lets Tailwind classes like bg-surface, text-muted, bg-teacher-soft work */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-foreground: var(--fg);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-fg);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-teacher: var(--teacher);
+  --color-teacher-soft: var(--teacher-soft);
+  --color-doubt: var(--doubt);
+  --color-doubt-soft: var(--doubt-soft);
+  --color-notes: var(--notes);
+  --color-notes-soft: var(--notes-soft);
+  --color-quiz: var(--quiz);
+  --color-quiz-soft: var(--quiz-soft);
+  --color-cards: var(--cards);
+  --color-cards-soft: var(--cards-soft);
+  --color-planner: var(--planner);
+  --color-planner-soft: var(--planner-soft);
+
+  /* The browser picks the Malayalam / Devanagari font per character */
+  --font-sans: var(--font-inter), var(--font-malayalam), var(--font-devanagari),
+    ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Malayalam and Hindi need more line spacing than English to stay readable */
+:lang(ml),
+:lang(hi) {
+  line-height: 1.85;
+}
+
+/* Clear keyboard focus ring for everyone */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
