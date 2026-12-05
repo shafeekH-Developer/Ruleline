@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import {
   Inter,
   Noto_Sans_Malayalam,
@@ -43,10 +44,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${malayalam.variable} ${devanagari.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body className="min-h-dvh bg-background text-foreground">
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeScript}
+        </Script>
         {children}
       </body>
     </html>
