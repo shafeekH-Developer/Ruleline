@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { connectDB } from "@/lib/db";
 import { getCurrentUser } from "@/lib/currentUser";
 import {
   AiError,
@@ -6,34 +8,21 @@ import {
   generateText,
   type ChatMessage,
 } from "@/lib/aiClient";
-import { teacherSystemPrompt } from "@/lib/aiPrompts";
+import { teacherSystemPrompt, type TeachMode } from "@/lib/aiPrompts";
 import { consume, refund, istDate, minuteStamp } from "@/lib/usage";
+import { Conversation } from "@/models/Conversation";
 
-const MAX_MESSAGES = 10; // only the latest messages are sent to the AI
 const MAX_MESSAGE_CHARS = 2000;
+const MAX_HISTORY_FOR_AI = 10; // only the latest messages are sent to the AI
+const MAX_STORED_MESSAGES = 200; // per conversation
+const MAX_CONVERSATIONS = 50; // per student and tool
 const PER_MINUTE_LIMIT = 5;
 const DAILY_LIMIT = Number(process.env.AI_USER_DAILY_LIMIT ?? 20) || 20;
 
-function parseMessages(input: unknown): ChatMessage[] | null {
-  if (!Array.isArray(input) || input.length === 0) return null;
-
-  const messages: ChatMessage[] = [];
-  for (const item of input.slice(-MAX_MESSAGES)) {
-    const role = (item as { role?: unknown })?.role;
-    const content = (item as { content?: unknown })?.content;
-    if (role !== "user" && role !== "assistant") return null;
-    if (typeof content !== "string") return null;
-    const text = content.trim();
-    if (!text || text.length > MAX_MESSAGE_CHARS) return null;
-    messages.push({ role, content: text });
-  }
-
-  // The conversation must start and end with the student's message.
-  while (messages.length > 0 && messages[0].role !== "user") messages.shift();
-  if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
-    return null;
-  }
-  return messages;
+function clean(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim()
+    ? value.trim().slice(0, 120)
+    : undefined;
 }
 
 export async function POST(req: Request) {
@@ -43,8 +32,8 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
-  const messages = parseMessages(body?.messages);
-  if (!messages) {
+  const text = typeof body?.message === "string" ? body.message.trim() : "";
+  if (!text || text.length > MAX_MESSAGE_CHARS) {
     return NextResponse.json(
       {
         error: `Please send a question (up to ${MAX_MESSAGE_CHARS} characters).`,
@@ -52,6 +41,37 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
+
+  const mode: TeachMode = body?.mode === "teacher" ? "teacher" : "doubt";
+  const conversationId =
+    typeof body?.conversationId === "string" ? body.conversationId : undefined;
+  if (conversationId && !mongoose.isValidObjectId(conversationId)) {
+    return NextResponse.json({ error: "Invalid conversation." }, { status: 400 });
+  }
+
+  await connectDB();
+
+  // Load the earlier messages (only from this student's own conversation).
+  let existing = null;
+  let history: ChatMessage[] = [];
+  if (conversationId) {
+    existing = await Conversation.findOne({
+      _id: conversationId,
+      userId: user.id,
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: "That conversation wasn't found. Please start a new one." },
+        { status: 404 }
+      );
+    }
+    history = (existing.messages as ChatMessage[])
+      .slice(-MAX_HISTORY_FOR_AI)
+      .map((m) => ({ role: m.role, content: m.content }));
+    // The AI conversation has to begin with the student's message.
+    while (history.length > 0 && history[0].role !== "user") history.shift();
+  }
+  const messages: ChatMessage[] = [...history, { role: "user", content: text }];
 
   const minuteKey = `u:${user.id}:m:${minuteStamp()}`;
   const dayKey = `u:${user.id}:d:${istDate()}`;
@@ -76,20 +96,17 @@ export async function POST(req: Request) {
     );
   }
 
+  let answer: string;
   try {
     const result = await generateText({
       system: teacherSystemPrompt({
         classLevel: user.classLevel,
         language: user.language,
+        mode,
       }),
       messages,
     });
-
-    return NextResponse.json({
-      answer: result.text,
-      model: result.model,
-      remaining: Math.max(0, DAILY_LIMIT - day.count),
-    });
+    answer = result.text;
   } catch (err) {
     // The AI failed, so this question shouldn't count against the student.
     await Promise.all([refund(minuteKey), refund(dayKey)]);
@@ -108,4 +125,64 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   }
+
+  // Save the question and the answer together, only after the AI replied.
+  let savedId: string | undefined;
+  try {
+    const userMsg = { role: "user", content: text };
+    const aiMsg = { role: "assistant", content: answer };
+
+    if (existing) {
+      await Conversation.updateOne(
+        { _id: existing._id },
+        {
+          $push: {
+            messages: {
+              $each: [userMsg, aiMsg],
+              $slice: -MAX_STORED_MESSAGES,
+            },
+          },
+        }
+      );
+      savedId = existing._id.toString();
+    } else {
+      const topic = clean(body?.topic);
+      const subject = clean(body?.subject);
+      const title =
+        mode === "teacher" && topic
+          ? topic
+          : text.length > 60
+            ? `${text.slice(0, 57)}...`
+            : text;
+
+      const created = await Conversation.create({
+        userId: user.id,
+        kind: mode,
+        title,
+        subject,
+        messages: [userMsg, aiMsg],
+      });
+      savedId = created._id.toString();
+
+      // Keep only the latest conversations for this student and tool.
+      const old = await Conversation.find({ userId: user.id, kind: mode })
+        .sort({ updatedAt: -1 })
+        .skip(MAX_CONVERSATIONS)
+        .select("_id");
+      if (old.length > 0) {
+        await Conversation.deleteMany({
+          _id: { $in: old.map((d: { _id: unknown }) => d._id) },
+        });
+      }
+    }
+  } catch (err) {
+    // The student still gets their answer even if saving failed.
+    console.error("[ai] could not save conversation", err);
+  }
+
+  return NextResponse.json({
+    answer,
+    conversationId: savedId,
+    remaining: Math.max(0, DAILY_LIMIT - day.count),
+  });
 }

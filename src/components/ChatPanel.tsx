@@ -21,6 +21,12 @@ type Props = {
   emptyText: string;
   accentText: string; // e.g. "text-doubt"
   accentBg: string; // e.g. "bg-doubt-soft"
+  mode?: "doubt" | "teacher";
+  startWith?: string; // sent automatically as the first message
+  conversationId?: string; // continue a saved conversation
+  initialMessages?: Msg[]; // the saved messages of that conversation
+  basePath?: string; // e.g. "/teacher": the address gets ?c=<id> after saving
+  meta?: { subject?: string; topic?: string }; // saved with a new conversation
 };
 
 const MAX_CHARS = 2000;
@@ -33,9 +39,16 @@ export default function ChatPanel({
   emptyText,
   accentText,
   accentBg,
+  mode = "doubt",
+  startWith,
+  conversationId,
+  initialMessages,
+  basePath,
+  meta,
 }: Props) {
   const router = useRouter();
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [messages, setMessages] = useState<Msg[]>(initialMessages ?? []);
+  const [convId, setConvId] = useState<string | undefined>(conversationId);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -44,6 +57,7 @@ export default function ChatPanel({
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const startedRef = useRef(false);
 
   // Grow the text box as the student types (up to a limit).
   useEffect(() => {
@@ -69,13 +83,21 @@ export default function ChatPanel({
     };
   }, [loading]);
 
+  // Send the opening message of a new lesson (once).
+  useEffect(() => {
+    if (startWith && !startedRef.current) {
+      startedRef.current = true;
+      void send(startWith);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function send(text: string) {
     const question = text.trim();
     if (!question || loading) return;
 
     const previous = messages;
-    const next: Msg[] = [...messages, { role: "user", content: question }];
-    setMessages(next);
+    setMessages([...messages, { role: "user", content: question }]);
     setInput("");
     setError("");
     setLoading(true);
@@ -84,7 +106,13 @@ export default function ChatPanel({
       const res = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify({
+          conversationId: convId,
+          message: question,
+          mode,
+          subject: meta?.subject,
+          topic: meta?.topic,
+        }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -103,7 +131,23 @@ export default function ChatPanel({
         return;
       }
 
-      setMessages([...next, { role: "assistant", content: data.answer }]);
+      setMessages((current) => [
+        ...current,
+        { role: "assistant", content: data.answer },
+      ]);
+
+      // A new conversation was saved: remember its id and put it in the address,
+      // so refreshing the page opens the same one.
+      if (data.conversationId && !convId) {
+        setConvId(data.conversationId);
+        if (basePath) {
+          window.history.replaceState(
+            null,
+            "",
+            `${basePath}?c=${data.conversationId}`
+          );
+        }
+      }
     } catch {
       setMessages(previous);
       setInput(question);
@@ -128,7 +172,7 @@ export default function ChatPanel({
     }
   }
 
-  const empty = messages.length === 0 && !loading;
+  const empty = messages.length === 0 && !loading && !startWith;
 
   return (
     <div className="flex flex-col">
@@ -231,13 +275,13 @@ export default function ChatPanel({
             maxLength={MAX_CHARS}
             enterKeyHint="send"
             placeholder={placeholder}
-            aria-label="Your question"
+            aria-label="Your message"
             className="block min-h-12 max-h-36 w-full resize-none rounded-2xl border border-border bg-surface px-4 py-3 text-base text-foreground placeholder:text-muted/70 focus:border-primary"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            aria-label="Send question"
+            aria-label="Send message"
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
           >
             {loading ? (
