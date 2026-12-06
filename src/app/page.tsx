@@ -233,6 +233,11 @@ export default async function HomePage() {
             {BRAND.name} is a demo project. Please don&apos;t share personal
             details such as your phone number or address.
           </p>
+          <p>
+            <Link href="/privacy" className="font-medium underline">
+              Privacy
+            </Link>
+          </p>
         </div>
       </footer>
     </div>
