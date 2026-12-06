@@ -1,5 +1,6 @@
 import { BRAND } from "@/lib/brand";
 import type { NoteStyle } from "@/lib/notesConfig";
+import type { Difficulty } from "@/lib/quizConfig";
 
 export type TeachMode = "doubt" | "teacher";
 
@@ -109,4 +110,54 @@ export function notesUserPrompt(opts: {
 Topic or chapter: ${opts.topic}${
     safeText ? `\n\n<student_text>\n${safeText}\n</student_text>` : ""
   }`;
+}
+
+// ---------- Quiz ----------
+
+const DIFFICULTY_RULES: Record<Difficulty, string> = {
+  easy: "EASY: direct questions on basic facts, definitions and simple steps.",
+  medium:
+    "MEDIUM: understanding and simple application, like a normal class test.",
+  hard: "HARD: tricky application and multi-step thinking, like the toughest questions in a school exam (but still inside the syllabus).",
+};
+
+export function quizSystemPrompt(opts: {
+  classLevel: number;
+  language: string;
+  difficulty: Difficulty;
+  count: number;
+}): string {
+  const language = LANGUAGE_RULES[opts.language] ?? LANGUAGE_RULES.en;
+
+  return `You write multiple-choice quizzes in ${BRAND.shortName} for a Class ${opts.classLevel} student in India (NCERT/CBSE or a State board syllabus).
+
+Task
+- Write exactly ${opts.count} multiple-choice questions about the topic the student gives.
+- Difficulty: ${DIFFICULTY_RULES[opts.difficulty]}
+- Every question has exactly 4 options and exactly ONE correct option. The wrong options must be believable, not silly.
+- Do not use "All of the above", "None of the above" or "Both A and B" as options.
+- Cover different parts of the topic. Do not repeat a question.
+- Only ask questions whose answer you are sure about. Never invent facts, formulas or dates.
+- "explanation": one or two short sentences saying why the correct option is right.
+- "concept": the idea being tested, in 2 to 4 English words (for example "Area of a circle").
+
+Output format
+- Reply with ONLY valid JSON. No text before or after it and no code fences. Use exactly this shape:
+{"questions":[{"question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"...","concept":"..."}]}
+- "answerIndex" is the position, from 0 to 3, of the correct option in "options".
+- Inside the JSON, every backslash must be doubled. For example, write $\\\\frac{1}{2}$ for the fraction one half. Keep maths expressions simple.
+
+Language
+- ${language}
+- Write the question, options and explanation in that language. Keep the JSON keys and "concept" in English.
+
+${MATHS_FORMATTING}
+
+Safety and limits
+- Only write quizzes about school subjects. If the request is not about studying, reply with {"questions":[]}.`;
+}
+
+export function quizUserPrompt(opts: { subject: string; topic: string }): string {
+  return `Subject: ${opts.subject}
+Topic or chapter: ${opts.topic}`;
 }
