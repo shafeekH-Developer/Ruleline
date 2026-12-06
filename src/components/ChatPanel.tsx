@@ -8,8 +8,9 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, Loader2, SendHorizontal } from "lucide-react";
+import { Bot, Clock, Loader2, SendHorizontal } from "lucide-react";
 import MathMarkdown from "@/components/MathMarkdown";
+import { formatCountdown, nextIstMidnight } from "@/lib/resetTime";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -54,10 +55,51 @@ export default function ChatPanel({
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState("");
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [limit, setLimit] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const startedRef = useRef(false);
+
+  const limitReached = remaining === 0;
+
+  // Sets how many questions are left, and remembers the time for the countdown.
+  function applyRemaining(value: number) {
+    setRemaining(value);
+    setNow(Date.now());
+  }
+
+  // Asks the server how many questions this student has left today.
+  function refreshUsage() {
+    fetch("/api/ai/usage")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (typeof data.limit === "number") setLimit(data.limit);
+        if (typeof data.remaining === "number") applyRemaining(data.remaining);
+      })
+      .catch(() => {
+        // Not important: the limit is still enforced when sending.
+      });
+  }
+
+  // Check the limit when the page opens.
+  useEffect(() => {
+    refreshUsage();
+  }, []);
+
+  // While the limit is reached, update the countdown and unlock at midnight.
+  useEffect(() => {
+    if (!limitReached) return;
+    const target = nextIstMidnight().getTime();
+    const timer = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= target) refreshUsage();
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [limitReached]);
 
   // Grow the text box as the student types (up to a limit).
   useEffect(() => {
@@ -94,7 +136,7 @@ export default function ChatPanel({
 
   async function send(text: string) {
     const question = text.trim();
-    if (!question || loading) return;
+    if (!question || loading || limitReached) return;
 
     const previous = messages;
     setMessages([...messages, { role: "user", content: question }]);
@@ -121,13 +163,16 @@ export default function ChatPanel({
         return;
       }
 
-      if (typeof data.remaining === "number") setRemaining(data.remaining);
+      if (typeof data.remaining === "number") applyRemaining(data.remaining);
 
       if (!res.ok) {
         // Put the question back so nothing is lost.
         setMessages(previous);
         setInput(question);
-        setError(data.error ?? "Something went wrong. Please try again.");
+        // When the daily limit is reached, the countdown banner explains it.
+        if (data.remaining !== 0) {
+          setError(data.error ?? "Something went wrong. Please try again.");
+        }
         return;
       }
 
@@ -173,6 +218,7 @@ export default function ChatPanel({
   }
 
   const empty = messages.length === 0 && !loading && !startWith;
+  const msLeft = nextIstMidnight(new Date(now)).getTime() - now;
 
   return (
     <div className="flex flex-col">
@@ -256,6 +302,23 @@ export default function ChatPanel({
 
       {/* Question box: stays just above the phone tab bar */}
       <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 border-t border-border bg-background px-4 pb-3 pt-3 md:bottom-0 md:mx-0 md:px-0">
+        {limitReached && (
+          <div
+            role="status"
+            className="mb-2 flex items-start gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 text-sm"
+          >
+            <Clock size={20} className="mt-0.5 shrink-0 text-primary" />
+            <p>
+              <span className="font-semibold">
+                You&apos;ve used {limit ? `all ${limit}` : "all"} of today&apos;s
+                AI questions.
+              </span>{" "}
+              They come back at midnight (12:00 AM India time), in{" "}
+              <span className="font-semibold">{formatCountdown(msLeft)}</span>.
+            </p>
+          </div>
+        )}
+
         {error && (
           <p
             role="alert"
@@ -280,7 +343,7 @@ export default function ChatPanel({
           />
           <button
             type="submit"
-            disabled={loading || !input.trim()}
+            disabled={loading || limitReached || !input.trim()}
             aria-label="Send message"
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
           >
@@ -295,7 +358,9 @@ export default function ChatPanel({
         <p className="mt-2 text-center text-xs text-muted">
           AI can make mistakes. Check important answers with your textbook or
           teacher.
-          {remaining !== null && ` · ${remaining} questions left today`}
+          {remaining !== null &&
+            remaining > 0 &&
+            ` · ${remaining} questions left today`}
           {input.length > MAX_CHARS - 200 &&
             ` · ${MAX_CHARS - input.length} characters left`}
         </p>

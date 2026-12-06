@@ -44,3 +44,10 @@ export async function refund(key: string): Promise<void> {
   await connectDB();
   await Usage.updateOne({ key, count: { $gt: 0 } }, { $inc: { count: -1 } });
 }
+
+// How many times a counter has been used (0 if it doesn't exist yet).
+export async function getCount(key: string): Promise<number> {
+  await connectDB();
+  const doc = await Usage.findOne({ key }).select("count").lean();
+  return doc?.count ?? 0;
+}

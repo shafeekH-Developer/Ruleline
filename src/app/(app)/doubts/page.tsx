@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { HelpCircle } from "lucide-react";
-import ChatPanel from "@/components/ChatPanel";
+import DoubtsClient from "@/components/DoubtsClient";
 import { getCurrentUser } from "@/lib/currentUser";
+import { getConversation, listConversations } from "@/lib/conversations";
 
 export const metadata = { title: "Doubt Solver" };
 
@@ -12,9 +13,19 @@ const EXAMPLES = [
   "Explain the causes of the French Revolution in simple words.",
 ];
 
-export default async function DoubtsPage() {
+export default async function DoubtsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ c?: string }>;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+
+  const { c } = await searchParams;
+  const [saved, recent] = await Promise.all([
+    c ? getConversation(user.id, c, "doubt") : Promise.resolve(null),
+    listConversations(user.id, "doubt"),
+  ]);
 
   return (
     <div>
@@ -31,14 +42,11 @@ export default async function DoubtsPage() {
       </div>
 
       <div className="mt-6">
-        <ChatPanel
+        <DoubtsClient
           language={user.language}
+          saved={saved ? { id: saved.id, messages: saved.messages } : null}
+          recent={recent}
           examples={EXAMPLES}
-          placeholder="Type your doubt here…"
-          emptyTitle="What are you stuck on?"
-          emptyText="Type a question from any subject, or pick one below."
-          accentText="text-doubt"
-          accentBg="bg-doubt-soft"
         />
       </div>
     </div>
