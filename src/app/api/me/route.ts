@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { User, CLASS_LEVELS, LANGUAGES } from "@/models/User";
 import { Conversation } from "@/models/Conversation";
+import { Note } from "@/models/Note";
+import { Quiz } from "@/models/Quiz";
+import { Deck } from "@/models/Deck";
+import { StudyTask } from "@/models/StudyTask";
 import { Usage } from "@/models/Usage";
 import { Otp } from "@/models/Otp";
 import { clearAuthCookie, getUserId } from "@/lib/auth";
@@ -147,8 +151,13 @@ export async function DELETE(req: Request) {
     );
   }
 
+  // Everything this student saved goes with the account.
   await Promise.all([
     Conversation.deleteMany({ userId: user._id }),
+    Note.deleteMany({ userId: user._id }),
+    Quiz.deleteMany({ userId: user._id }),
+    Deck.deleteMany({ userId: user._id }),
+    StudyTask.deleteMany({ userId: user._id }),
     Usage.deleteMany({ key: { $regex: `^u:${id}:` } }),
     Otp.deleteMany({ email: user.email }),
   ]);
