@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { User, CLASS_LEVELS, LANGUAGES } from "@/models/User";
-import { getUserId } from "@/lib/auth";
+import { Conversation } from "@/models/Conversation";
+import { Usage } from "@/models/Usage";
+import { Otp } from "@/models/Otp";
+import { clearAuthCookie, getUserId } from "@/lib/auth";
+import { verifyPassword } from "@/lib/password";
+import {
+  isLocked,
+  lockMessage,
+  newLockUntil,
+  shouldLock,
+} from "@/lib/lockout";
 
 function publicUser(user: {
   _id: { toString(): string };
@@ -81,4 +91,69 @@ export async function PATCH(req: Request) {
   }
 
   return NextResponse.json({ user: publicUser(user) });
+}
+
+// Permanently delete the account and everything saved with it.
+// The password is required, so a phone left logged in can't be used to do this.
+export async function DELETE(req: Request) {
+  const id = await getUserId();
+  if (!id) {
+    return NextResponse.json({ error: "Not logged in." }, { status: 401 });
+  }
+
+  const body = await req.json().catch(() => null);
+  const password = String(body?.password ?? "");
+  if (!password) {
+    return NextResponse.json(
+      { error: "Please enter your password to confirm." },
+      { status: 400 }
+    );
+  }
+
+  await connectDB();
+  const user = await User.findById(id);
+  if (!user) {
+    return NextResponse.json({ error: "Not logged in." }, { status: 401 });
+  }
+
+  if (isLocked(user.lockUntil)) {
+    return NextResponse.json(
+      { error: lockMessage(user.lockUntil) },
+      { status: 429 }
+    );
+  }
+
+  const ok = await verifyPassword(user.passwordHash, password);
+  if (!ok) {
+    // Wrong passwords here count toward the same lockout as logging in.
+    const updated = await User.findByIdAndUpdate(
+      user._id,
+      { $inc: { failedLogins: 1 } },
+      { returnDocument: "after" }
+    );
+    if (updated && shouldLock(updated.failedLogins ?? 0)) {
+      const lockUntil = newLockUntil();
+      await User.findByIdAndUpdate(user._id, {
+        $set: { lockUntil, failedLogins: 0 },
+      });
+      return NextResponse.json(
+        { error: lockMessage(lockUntil) },
+        { status: 429 }
+      );
+    }
+    return NextResponse.json(
+      { error: "That password is not correct." },
+      { status: 403 }
+    );
+  }
+
+  await Promise.all([
+    Conversation.deleteMany({ userId: user._id }),
+    Usage.deleteMany({ key: { $regex: `^u:${id}:` } }),
+    Otp.deleteMany({ email: user.email }),
+  ]);
+  await User.deleteOne({ _id: user._id });
+  await clearAuthCookie();
+
+  return NextResponse.json({ ok: true });
 }
