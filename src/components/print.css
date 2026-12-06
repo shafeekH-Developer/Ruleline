@@ -1,0 +1,30 @@
+@media print {
+  /* Black on white, whatever theme is on screen */
+  html[data-theme] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f1f1f1;
+    --border: #cccccc;
+    --fg: #000000;
+    --muted: #333333;
+    --primary: #000000;
+  }
+
+  /* Hide the menus and buttons */
+  aside,
+  header,
+  nav,
+  dialog,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}
