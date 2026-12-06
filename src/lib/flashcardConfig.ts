@@ -1,0 +1,1 @@
+export const FLASHCARD_COUNTS = [8, 12, 20] as const;

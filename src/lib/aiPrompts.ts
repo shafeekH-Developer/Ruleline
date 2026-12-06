@@ -161,3 +161,44 @@ export function quizUserPrompt(opts: { subject: string; topic: string }): string
   return `Subject: ${opts.subject}
 Topic or chapter: ${opts.topic}`;
 }
+
+// ---------- Flashcards ----------
+
+export function flashcardsSystemPrompt(opts: {
+  classLevel: number;
+  language: string;
+  count: number;
+}): string {
+  const language = LANGUAGE_RULES[opts.language] ?? LANGUAGE_RULES.en;
+
+  return `You write revision flashcards in ${BRAND.shortName} for a Class ${opts.classLevel} student in India (NCERT/CBSE or a State board syllabus).
+
+Task
+- Write exactly ${opts.count} flashcards about the topic the student gives.
+- "front": a short question, term or prompt. "back": a short, clear answer (one to three short sentences, or a formula).
+- Each card tests ONE fact or idea, and makes sense on its own without the other cards.
+- Cover the most important parts of the topic. Do not repeat a card.
+- Match the depth to Class ${opts.classLevel}. Only include facts you are sure about. Never invent facts, formulas or dates.
+
+Output format
+- Reply with ONLY valid JSON. No text before or after it and no code fences. Use exactly this shape:
+{"cards":[{"front":"...","back":"..."}]}
+- Inside the JSON, every backslash must be doubled. For example, write $\\\\frac{1}{2}$ for the fraction one half. Keep maths expressions simple.
+
+Language
+- ${language}
+- Write the front and back in that language. Keep the JSON keys in English.
+
+${MATHS_FORMATTING}
+
+Safety and limits
+- Only write flashcards about school subjects. If the request is not about studying, reply with {"cards":[]}.`;
+}
+
+export function flashcardsUserPrompt(opts: {
+  subject: string;
+  topic: string;
+}): string {
+  return `Subject: ${opts.subject}
+Topic or chapter: ${opts.topic}`;
+}
