@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { HelpCircle } from "lucide-react";
 import DoubtsClient from "@/components/DoubtsClient";
+import PageHeader from "@/components/PageHeader";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getConversation, listConversations } from "@/lib/conversations";
 
@@ -29,26 +29,17 @@ export default async function DoubtsPage({
 
   return (
     <div>
-      <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-doubt-soft text-doubt">
-          <HelpCircle size={26} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold">Doubt Solver</h1>
-          <p className="text-sm text-muted">
-            Ask any school question and get a clear, step-by-step answer.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        href="/doubts"
+        description="Ask any school question and get a clear, step-by-step answer."
+      />
 
-      <div className="mt-6">
-        <DoubtsClient
-          language={user.language}
-          saved={saved ? { id: saved.id, messages: saved.messages } : null}
-          recent={recent}
-          examples={EXAMPLES}
-        />
-      </div>
+      <DoubtsClient
+        language={user.language}
+        saved={saved ? { id: saved.id, messages: saved.messages } : null}
+        recent={recent}
+        examples={EXAMPLES}
+      />
     </div>
   );
 }

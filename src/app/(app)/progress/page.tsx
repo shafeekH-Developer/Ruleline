@@ -11,9 +11,9 @@ import {
   Lock,
   MessageCircle,
   Star,
-  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getProgress } from "@/lib/progress";
 
@@ -60,20 +60,13 @@ export default async function ProgressPage() {
 
   return (
     <div className="max-w-3xl">
-      <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-primary">
-          <TrendingUp size={26} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold">Progress</h1>
-          <p className="text-sm text-muted">
-            See how you are doing and what to practise next.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        href="/progress"
+        description="See how you are doing and what to practise next."
+      />
 
       {/* Streak */}
-      <section className="mt-6 rounded-2xl border border-border bg-surface p-5">
+      <section className="rounded-3xl border border-border bg-surface p-5 sm:p-6">
         <div className="flex items-center gap-4">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-surface-2">
             <Flame
@@ -82,10 +75,10 @@ export default async function ProgressPage() {
             />
           </span>
           <div>
-            <p className="text-3xl font-bold">
+            <p className="font-display text-3xl font-extrabold leading-none">
               {p.streak.current} {p.streak.current === 1 ? "day" : "days"}
             </p>
-            <p className="text-sm text-muted">
+            <p className="mt-1 text-sm text-muted">
               Current streak · Longest: {p.streak.longest}{" "}
               {p.streak.longest === 1 ? "day" : "days"}
             </p>
@@ -99,7 +92,7 @@ export default async function ProgressPage() {
               <span
                 className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm ${
                   d.active
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "border-transparent bg-primary text-primary-foreground"
                     : "border-border text-muted"
                 } ${d.isToday ? "ring-2 ring-primary ring-offset-2 ring-offset-surface" : ""}`}
               >
@@ -109,7 +102,7 @@ export default async function ProgressPage() {
                 </span>
               </span>
               <span
-                className={`text-xs ${d.isToday ? "font-semibold" : "text-muted"}`}
+                className={`text-xs ${d.isToday ? "font-bold" : "text-muted"}`}
               >
                 {d.label}
               </span>
@@ -119,25 +112,25 @@ export default async function ProgressPage() {
       </section>
 
       {/* Numbers */}
-      <section className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {stats.map((s) => (
           <div
             key={s.label}
             className="rounded-2xl border border-border bg-surface p-4"
           >
-            <p className="text-2xl font-bold">{s.value}</p>
+            <p className="font-display text-2xl font-extrabold">{s.value}</p>
             <p className="mt-0.5 text-sm text-muted">{s.label}</p>
           </div>
         ))}
       </section>
 
       {/* Subject scores */}
-      <section className="mt-8">
-        <h2 className="mb-3 font-semibold">Quiz scores by subject</h2>
+      <section className="mt-10">
+        <h2 className="mb-3 text-xl font-extrabold">Quiz scores by subject</h2>
         {p.subjectScores.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
             Finish a quiz to see your scores here.{" "}
-            <Link href="/quiz" className="font-medium underline">
+            <Link href="/quiz" className="font-semibold underline">
               Take a quiz
             </Link>
           </p>
@@ -146,7 +139,7 @@ export default async function ProgressPage() {
             {p.subjectScores.map((s) => (
               <li key={s.subject}>
                 <div className="mb-1 flex justify-between text-sm">
-                  <span className="font-medium">{s.subject}</span>
+                  <span className="font-semibold">{s.subject}</span>
                   <span className="text-muted">
                     {s.percent}% · {s.quizzes}{" "}
                     {s.quizzes === 1 ? "quiz" : "quizzes"}
@@ -169,8 +162,8 @@ export default async function ProgressPage() {
       </section>
 
       {/* Weak topics */}
-      <section className="mt-8">
-        <h2 className="mb-1 font-semibold">Topics to practise</h2>
+      <section className="mt-10">
+        <h2 className="mb-1 text-xl font-extrabold">Topics to practise</h2>
         <p className="mb-3 text-sm text-muted">
           Ideas you got wrong in your latest attempt at a quiz. Retake the quiz
           and get them right to clear them.
@@ -189,7 +182,9 @@ export default async function ProgressPage() {
                 className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3"
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{t.concept}</span>
+                  <span className="block truncate font-semibold">
+                    {t.concept}
+                  </span>
                   <span className="block text-xs text-muted">{t.subject}</span>
                 </span>
                 <span className="shrink-0 text-xs text-muted">
@@ -202,8 +197,8 @@ export default async function ProgressPage() {
       </section>
 
       {/* Badges */}
-      <section className="mt-8">
-        <h2 className="mb-3 font-semibold">
+      <section className="mt-10">
+        <h2 className="mb-3 text-xl font-extrabold">
           Badges ({earned} of {p.badges.length})
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2">
@@ -228,11 +223,11 @@ export default async function ProgressPage() {
                   {b.earned ? <Icon size={22} /> : <Lock size={20} />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-semibold">{b.title}</span>
+                  <span className="block font-bold">{b.title}</span>
                   <span className="block text-sm text-muted">
                     {b.description}
                   </span>
-                  <span className="mt-0.5 block text-xs font-medium">
+                  <span className="mt-0.5 block text-xs font-semibold">
                     {b.earned ? "Earned" : "Locked"}
                   </span>
                 </span>

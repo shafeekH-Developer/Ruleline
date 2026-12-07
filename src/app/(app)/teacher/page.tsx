@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { Bot } from "lucide-react";
 import TeacherClient from "@/components/TeacherClient";
+import PageHeader from "@/components/PageHeader";
 import { getCurrentUser } from "@/lib/currentUser";
 import { getConversation, listConversations } from "@/lib/conversations";
 
@@ -22,35 +22,26 @@ export default async function TeacherPage({
 
   return (
     <div>
-      <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teacher-soft text-teacher">
-          <Bot size={26} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold">AI Teacher</h1>
-          <p className="text-sm text-muted">
-            A step-by-step lesson with quick questions along the way.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        href="/teacher"
+        description="A step-by-step lesson with quick questions along the way."
+      />
 
-      <div className="mt-6">
-        <TeacherClient
-          key={saved?.id ?? "new"}
-          language={user.language}
-          recent={recent}
-          lesson={
-            saved
-              ? {
-                  id: saved.id,
-                  subject: saved.subject,
-                  topic: saved.title,
-                  messages: saved.messages,
-                }
-              : null
-          }
-        />
-      </div>
+      <TeacherClient
+        key={saved?.id ?? "new"}
+        language={user.language}
+        recent={recent}
+        lesson={
+          saved
+            ? {
+                id: saved.id,
+                subject: saved.subject,
+                topic: saved.title,
+                messages: saved.messages,
+              }
+            : null
+        }
+      />
     </div>
   );
 }
