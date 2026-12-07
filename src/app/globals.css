@@ -3,57 +3,75 @@
 /* Dark mode applies when <html data-theme="dark"> */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ---------- Light theme (default) ---------- */
+/* ---------- Light theme: ink pen on graph paper ---------- */
 :root {
   color-scheme: light;
 
-  --bg: #f6f7fb;
+  --bg: #f6f8ff;
   --surface: #ffffff;
-  --surface-2: #eef0f7;
-  --border: #e2e5f0;
-  --fg: #14162b;
-  --muted: #5b607a;
+  --surface-2: #ecf0fc;
+  --border: #d9e0f2;
+  --fg: #0f1736;
+  --muted: #55608a;
 
-  --primary: #4f46e5;
+  --primary: #1f2c7a; /* ink navy */
   --primary-fg: #ffffff;
 
-  --success: #15803d;
-  --danger: #dc2626;
+  --success: #0f7b45;
+  --danger: #c62839;
 
-  /* One colour per study tool (strong = text/icons, soft = backgrounds) */
-  --teacher: #4338ca;
-  --teacher-soft: #eceefe;
+  /* Highlighter */
+  --highlight: #ffe14d;
+  --highlight-bg: #ffe14d; /* the swipe behind text */
+  --stamp: #ffd93d; /* hard shadow under main buttons */
+
+  /* Paper details */
+  --grid-line: rgba(31, 44, 122, 0.07);
+  --rule: rgba(31, 44, 122, 0.12);
+  --shadow: rgba(31, 44, 122, 0.35);
+
+  /* One marker colour per study tool (strong = text/icons, soft = backgrounds) */
+  --teacher: #3340c4;
+  --teacher-soft: #e6e9ff;
   --doubt: #c2410c;
-  --doubt-soft: #fff1e6;
+  --doubt-soft: #ffeedd;
   --notes: #15803d;
-  --notes-soft: #e8f8ee;
+  --notes-soft: #e2f7e9;
   --quiz: #7e22ce;
-  --quiz-soft: #f4e9ff;
+  --quiz-soft: #f3e6ff;
   --cards: #be185d;
-  --cards-soft: #fde8f1;
+  --cards-soft: #fde4ef;
   --planner: #0f766e;
-  --planner-soft: #e0f7f4;
+  --planner-soft: #dcf5f1;
 }
 
-/* ---------- Dark theme ---------- */
+/* ---------- Dark theme: night desk ---------- */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0e1020;
-  --surface: #171a2e;
-  --surface-2: #1f2340;
-  --border: #292e4d;
-  --fg: #eef0ff;
-  --muted: #9aa0c0;
+  --bg: #0c1230;
+  --surface: #151c40;
+  --surface-2: #1e2752;
+  --border: #2a3566;
+  --fg: #f1f4ff;
+  --muted: #a2add8;
 
-  --primary: #8b8cff;
-  --primary-fg: #0e1020;
+  --primary: #ffd93d; /* highlighter yellow */
+  --primary-fg: #0c1230;
 
   --success: #4ade80;
   --danger: #f87171;
 
+  --highlight: #ffd93d;
+  --highlight-bg: rgba(255, 217, 61, 0.3);
+  --stamp: #4f5fd8;
+
+  --grid-line: rgba(160, 175, 255, 0.07);
+  --rule: rgba(160, 175, 255, 0.12);
+  --shadow: rgba(0, 0, 0, 0.7);
+
   --teacher: #a5b4fc;
-  --teacher-soft: #232650;
+  --teacher-soft: #232a5c;
   --doubt: #fdba74;
   --doubt-soft: #3a2415;
   --notes: #86efac;
@@ -78,6 +96,7 @@
   --color-primary-foreground: var(--primary-fg);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-highlight: var(--highlight);
 
   --color-teacher: var(--teacher);
   --color-teacher-soft: var(--teacher-soft);
@@ -93,14 +112,32 @@
   --color-planner-soft: var(--planner-soft);
 
   /* The browser picks the Malayalam / Devanagari font per character */
-  --font-sans: var(--font-inter), var(--font-malayalam), var(--font-devanagari),
-    ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), var(--font-malayalam),
+    var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-malayalam),
+    var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
   background: var(--bg);
   color: var(--fg);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Headings use the display font. In a layer, so a class can still override it. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Text selected with the mouse looks like a highlighter */
+::selection {
+  background: var(--highlight);
+  color: #0f1736;
 }
 
 /* Malayalam and Hindi need more line spacing than English to stay readable */
@@ -115,11 +152,118 @@ body {
   outline-offset: 2px;
 }
 
+/* ---------- Building blocks ---------- */
+@layer components {
+  /* Graph paper. Put it on an empty, absolutely positioned div. */
+  .bg-grid {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+    mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  }
+
+  /* Notebook lines, 32px apart. Text inside should use leading-8. */
+  .ruled {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 31px,
+      var(--rule) 31px,
+      var(--rule) 32px
+    );
+    background-position: 0 24px;
+  }
+
+  /* A card that rises when you point at it */
+  .lift {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px -14px var(--shadow);
+  }
+
+  /* Main button: a flat shadow that "presses" when clicked */
+  .btn-stamp {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.875rem;
+    background: var(--primary);
+    color: var(--primary-fg);
+    padding: 0 1.5rem;
+    font-weight: 700;
+    box-shadow: 3px 3px 0 var(--stamp);
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .btn-stamp:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--stamp);
+  }
+  .btn-stamp:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--stamp);
+  }
+
+  /* Quiet button */
+  .btn-quiet {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.875rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 1.5rem;
+    font-weight: 600;
+    transition:
+      background-color 0.15s ease,
+      transform 0.15s ease;
+  }
+  .btn-quiet:hover {
+    background: var(--surface-2);
+    transform: translateY(-1px);
+  }
+
+  /* A highlighter swiping across a phrase, once, when the page loads */
+  .hl {
+    color: inherit;
+    padding: 0 0.2em;
+    border-radius: 0.2em;
+    background: linear-gradient(var(--highlight-bg), var(--highlight-bg))
+      no-repeat left center / 0% 85%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    animation: swipe 0.9s 0.7s ease-out forwards;
+  }
+}
+
+@keyframes swipe {
+  to {
+    background-size: 100% 85%;
+  }
+}
+
+/* People who ask for less motion get the final state straight away */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+  }
+  .lift:hover,
+  .btn-stamp:hover,
+  .btn-quiet:hover {
+    transform: none;
   }
 }

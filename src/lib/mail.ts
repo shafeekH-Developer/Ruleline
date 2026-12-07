@@ -1,7 +1,8 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import type { OtpPurpose } from "@/models/Otp";
+import { BRAND } from "@/lib/brand";
 
-const APP_NAME = "StudyMate AI";
+const APP_NAME = BRAND.name;
 
 let transporter: Transporter | null = null;
 
