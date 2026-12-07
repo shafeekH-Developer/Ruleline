@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f2c7a" />
+    <title>You're offline · Ruleline</title>
+    <style>
+      :root {
+        --bg: #f6f8ff;
+        --card: #ffffff;
+        --text: #11183c;
+        --muted: #57608a;
+        --border: #dfe3f5;
+        --primary: #1f2c7a;
+        --on-primary: #ffffff;
+        --highlight: #ffd93d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1230;
+          --card: #141b42;
+          --text: #eef0ff;
+          --muted: #a4abd1;
+          --border: #262f61;
+          --primary: #ffd93d;
+          --on-primary: #11183c;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 420px;
+        text-align: center;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 32px 24px;
+      }
+      img { width: 72px; height: 72px; border-radius: 18px; }
+      h1 { margin: 20px 0 8px; font-size: 1.6rem; line-height: 1.2; }
+      p { margin: 0; color: var(--muted); line-height: 1.55; }
+      button {
+        margin-top: 24px;
+        min-height: 48px;
+        padding: 0 28px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--primary);
+        color: var(--on-primary);
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 3px 3px 0 var(--highlight);
+      }
+      button:focus-visible { outline: 3px solid var(--highlight); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>You're offline</h1>
+      <p>
+        Ruleline needs the internet to answer doubts, make notes and load your
+        quizzes. Check your connection and try again.
+      </p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

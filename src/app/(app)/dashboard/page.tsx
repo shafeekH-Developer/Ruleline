@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Check, ChevronRight, Flame } from "lucide-react";
+import InstallApp from "@/components/InstallApp";
 import { getCurrentUser } from "@/lib/currentUser";
 import { listDecks } from "@/lib/decks";
 import { listTasks } from "@/lib/planner";
@@ -113,6 +114,8 @@ export default async function DashboardPage() {
         {greeting()}, {firstName}
       </h1>
       <p className="mt-2 text-base text-muted sm:text-lg">{subline}</p>
+
+      <InstallApp />
 
       <div className="mt-7 grid gap-4 lg:grid-cols-[1.05fr_1fr]">
         {/* Streak */}
